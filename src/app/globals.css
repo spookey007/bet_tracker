@@ -1,26 +1,189 @@
 @import "tailwindcss";
 
+/* ── Jonalt: slate + violet. Theme vars follow the SAME rule as Tailwind `dark:` (prefers-color-scheme). ── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+
+  --brand-primary: #5b21b6;
+  --brand-primary-light: #7c3aed;
+  --brand-primary-dark: #4c1d95;
+  --brand-accent: #38bdf8;
+  --brand-gradient: linear-gradient(125deg, #6366f1 0%, #5b21b6 48%, #4338ca 100%);
+
+  --surface-page: #eef0f7;
+  --surface-card: #ffffff;
+  --surface-card-border: rgba(15, 23, 42, 0.09);
+  --surface-card-shadow: 0 1px 0 rgba(15, 23, 42, 0.04), 0 12px 40px -18px rgba(15, 23, 42, 0.12);
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  --focus-ring: 0 0 0 2px #fff, 0 0 0 4px rgba(99, 102, 241, 0.45);
+
+  --sidebar-surface: #f8f9fc;
+  --sidebar-border: rgba(15, 23, 42, 0.08);
+  --sidebar-shadow: 0 24px 48px -20px rgba(15, 23, 42, 0.18);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
+/* Match Tailwind default `dark:` = prefers-color-scheme: dark */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --surface-page: #0b0d14;
+    --surface-card: #141824;
+    --surface-card-border: rgba(186, 198, 220, 0.14);
+    --surface-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.05), 0 20px 50px -20px rgba(0, 0, 0, 0.55);
+
+    --text-primary: #f1f3f9;
+    --text-secondary: #c9d0e3;
+    --text-muted: #9aa3bc;
+
+    --focus-ring: 0 0 0 2px #0b0d14, 0 0 0 4px rgba(167, 139, 250, 0.5);
+
+    --sidebar-surface: #0f111a;
+    --sidebar-border: rgba(129, 140, 248, 0.18);
+    --sidebar-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.65);
   }
 }
 
+/* Optional: force dark when `class="dark"` is on <html> (e.g. future theme toggle) */
+:root.dark {
+  --surface-page: #0b0d14;
+  --surface-card: #141824;
+  --surface-card-border: rgba(186, 198, 220, 0.14);
+  --surface-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.05), 0 20px 50px -20px rgba(0, 0, 0, 0.55);
+
+  --text-primary: #f1f3f9;
+  --text-secondary: #c9d0e3;
+  --text-muted: #9aa3bc;
+
+  --focus-ring: 0 0 0 2px #0b0d14, 0 0 0 4px rgba(167, 139, 250, 0.5);
+
+  --sidebar-surface: #0f111a;
+  --sidebar-border: rgba(129, 140, 248, 0.18);
+  --sidebar-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.65);
+}
+
+@theme inline {
+  --color-background: var(--surface-page);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  position: relative;
+  z-index: 0;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  @apply min-h-screen antialiased;
+  color: var(--text-primary);
+  background-color: var(--surface-page);
+  background-image:
+    linear-gradient(rgba(99, 102, 241, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99, 102, 241, 0.045) 1px, transparent 1px),
+    radial-gradient(ellipse 100% 80% at 100% 0%, rgba(99, 102, 241, 0.07), transparent 45%),
+    radial-gradient(ellipse 70% 50% at 0% 100%, rgba(56, 189, 248, 0.05), transparent 50%);
+  background-size: 44px 44px, 44px 44px, auto, auto;
+  background-attachment: fixed;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background-color: var(--surface-page);
+    background-image:
+      linear-gradient(rgba(129, 140, 248, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(129, 140, 248, 0.07) 1px, transparent 1px),
+      radial-gradient(ellipse 90% 60% at 80% 0%, rgba(99, 102, 241, 0.1), transparent 42%),
+      radial-gradient(ellipse 60% 45% at 0% 100%, rgba(56, 189, 248, 0.05), transparent 48%);
+    background-size: 44px 44px, 44px 44px, auto, auto;
+    background-attachment: fixed;
+  }
+}
+
+:root.dark body {
+  background-color: var(--surface-page);
+  background-image:
+    linear-gradient(rgba(129, 140, 248, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(129, 140, 248, 0.07) 1px, transparent 1px),
+    radial-gradient(ellipse 90% 60% at 80% 0%, rgba(99, 102, 241, 0.1), transparent 42%),
+    radial-gradient(ellipse 60% 45% at 0% 100%, rgba(56, 189, 248, 0.05), transparent 48%);
+  background-size: 44px 44px, 44px 44px, auto, auto;
+  background-attachment: fixed;
+}
+
+body::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 70% 55% at 50% 50%, transparent 40%, rgba(15, 23, 42, 0.04));
+}
+
+@media (prefers-color-scheme: dark) {
+  body::before {
+    background: radial-gradient(ellipse 70% 55% at 50% 50%, transparent 35%, rgba(0, 0, 0, 0.38));
+  }
+}
+
+:root.dark body::before {
+  background: radial-gradient(ellipse 70% 55% at 50% 50%, transparent 35%, rgba(0, 0, 0, 0.38));
+}
+
+.brand-gradient {
+  background: var(--brand-gradient);
+}
+
+.brand-card {
+  background: var(--surface-card);
+  border: 1px solid var(--surface-card-border);
+  box-shadow: var(--surface-card-shadow);
+}
+
+.focus-ring:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+::selection {
+  background: rgba(99, 102, 241, 0.22);
+}
+
+@media (prefers-color-scheme: dark) {
+  ::selection {
+    background: rgba(167, 139, 250, 0.32);
+  }
+}
+
+:root.dark ::selection {
+  background: rgba(167, 139, 250, 0.32);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.28);
+  border-radius: 999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  ::-webkit-scrollbar-thumb {
+    background: rgba(165, 180, 252, 0.4);
+  }
+}
+
+:root.dark ::-webkit-scrollbar-thumb {
+  background: rgba(165, 180, 252, 0.4);
 }

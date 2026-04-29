@@ -1,0 +1,219 @@
+// Bet tracker + auth — PostgreSQL (Neon). See notes_from_client/notes.txt.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Sport {
+  FOOTBALL
+  BASKETBALL
+  BASEBALL
+  OTHER
+}
+
+enum BetResult {
+  PENDING
+  WIN
+  LOSS
+}
+
+enum WalletLineType {
+  BET_STAKE
+  BET_SETTLEMENT
+  DEPOSIT
+  ADJUSTMENT
+}
+
+/// How the bet was placed (app vs web vs phone, etc.).
+enum BetChannel {
+  APP
+  WEBSITE
+  PHONE_CALL
+  RETAIL
+  OTHER
+}
+
+/// Spreadsheet “Type” column: App vs In-Person (distinct from channel / device).
+enum BetEntryStyle {
+  APP
+  IN_PERSON
+}
+
+/// Application user; password is required (hashed). Email must be verified before full access.
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  emailVerifiedAt DateTime?
+  passwordHash    String
+  name            String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  sessions             Session[]
+  passwordResetTokens PasswordResetToken[]
+  casinos              Casino[]
+  bettors              Bettor[]
+  bettingApps          BettingApp[]
+  bets                 Bet[]
+  walletLines          WalletLedgerLine[]
+  predictions          Prediction[]
+
+  @@index([email])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  email     String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Sportsbook / book (balances & wallet lines). Optional website + notes for reconciliation.
+model Casino {
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  websiteUrl String?
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bets       Bet[]
+  wallet     WalletLedgerLine[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+/// Who placed the bet (e.g. JRA / GSS).
+model Bettor {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bets      Bet[]
+
+  @@unique([userId, label])
+  @@index([userId])
+}
+
+/// Named app / product surface (DraftKings app, browser site, etc.) — optional on each bet.
+model BettingApp {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bets      Bet[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+/// Single wager row from the client spreadsheet.
+model Bet {
+  id               String         @id @default(cuid())
+  userId           String
+  casinoId         String
+  bettorId         String?
+  bettingAppId     String?
+  sport            Sport          @default(OTHER)
+  entryStyle       BetEntryStyle  @default(IN_PERSON)
+  description      String
+  odds             String
+  amountStaked     Decimal        @db.Decimal(12, 2)
+  payout           Decimal?       @db.Decimal(12, 2)
+  profitLoss       Decimal?       @db.Decimal(12, 2)
+  commissionAmount Decimal?       @db.Decimal(12, 2)
+  result           BetResult      @default(PENDING)
+  placedVia        BetChannel     @default(OTHER)
+  notes            String?
+  placedAt         DateTime       @default(now())
+  reconciled       Boolean        @default(false)
+  reconciledAt     DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  casino     Casino      @relation(fields: [casinoId], references: [id], onDelete: Restrict)
+  bettor     Bettor?     @relation(fields: [bettorId], references: [id], onDelete: Restrict)
+  bettingApp BettingApp? @relation(fields: [bettingAppId], references: [id], onDelete: SetNull)
+
+  @@index([userId, placedAt])
+  @@index([userId, result])
+  @@index([userId, sport])
+  @@index([userId, reconciled])
+  @@index([casinoId])
+  @@index([bettingAppId])
+}
+
+/// Running balance per casino: sum(lines.amount). Stake negative on bet; settlement / deposits signed.
+model WalletLedgerLine {
+  id        String         @id @default(cuid())
+  userId    String
+  casinoId  String
+  type      WalletLineType
+  amount    Decimal        @db.Decimal(12, 2)
+  note      String?
+  betId     String?
+  createdAt DateTime       @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  casino Casino @relation(fields: [casinoId], references: [id], onDelete: Cascade)
+
+  @@index([userId, casinoId, createdAt])
+  @@index([betId])
+}
+
+/// “Mark my word” social predictions (separate from sports bet log).
+model Prediction {
+  id                 String   @id @default(cuid())
+  userId             String
+  speaker            String
+  statement          String
+  resolveBy          DateTime
+  location           String?
+  participantsNote   String?
+  resolved           Boolean  @default(false)
+  outcomeNote        String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, resolveBy])
+  @@index([userId, resolved])
+}
